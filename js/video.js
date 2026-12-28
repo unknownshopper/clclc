@@ -188,11 +188,9 @@ function verVideo(entidadId, tipo) {
             // Parámetros para minimizar UI de YouTube
             const params = new URLSearchParams({
                 rel: '0',              // no relacionados fuera del canal
-                controls: '0',         // ocultar controles
+                controls: '1',         // mostrar controles (barra de progreso, volumen)
                 modestbranding: '1',   // menos branding
                 iv_load_policy: '3',   // ocultar anotaciones
-                fs: '0',               // deshabilitar fullscreen
-                disablekb: '1',        // deshabilitar teclado
                 playsinline: '1',      // inline en móvil
                 autoplay: '0',         // inicia en pausa, se controla con clic
                 enablejsapi: '1'       // habilitar control por JS
@@ -215,36 +213,23 @@ function verVideo(entidadId, tipo) {
             const legibleMes = typeof formatearMesLegible === 'function' ? formatearMesLegible(mes) : mes;
             const videoHtml = `
                 <div class="modal" id="modalVideo" style="display: block; z-index: 10001; position: fixed; inset: 0; background-color: rgba(0,0,0,0.6);">
-                    <div class="modal-content" style="max-width: 960px; margin: 40px auto; background: #fff; border-radius: 10px; box-shadow: 0 10px 30px rgba(0,0,0,0.35); overflow: hidden;">
+                    <div class="modal-content" style="width: min(1200px, 94vw); margin: 20px auto; background: #fff; border-radius: 10px; box-shadow: 0 10px 30px rgba(0,0,0,0.35); overflow: hidden;">
                         <div class="modal-header" style="padding: 14px 18px; border-bottom: 1px solid #eee; display: flex; justify-content: space-between; align-items: center;">
                             <h2 style="margin: 0; color: #333; font-size: 1.1rem;"><i class="fas fa-video"></i> Video de Evaluación - ${nombreEntidad} • ${legibleMes}</h2>
                             <button onclick="cerrarModalVideo()" class="btn-close" style="background: none; border: none; font-size: 24px; cursor: pointer; color: #666; line-height: 1;">&times;</button>
                         </div>
                         <div class="modal-body" style="padding: 0; background:#000;">
-                            <div style="position: relative; width: 100%; padding-top: 56.25%; /* 16:9 */ background:#000;">
+                            <div style="position: relative; width: 100%; aspect-ratio: 16 / 9; max-height: 76vh; background:#000;">
                                 <iframe
                                      id="ytplayer"
                                      src="${embedUrl}"
                                      title="Video de evaluación"
                                      style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: 0;"
                                      frameborder="0"
-                                     allow="autoplay; encrypted-media"
+                                     allow="autoplay; encrypted-media; fullscreen"
+                                     allowfullscreen
                                  ></iframe>
-                                <!-- Capa completa para capturar clics y alternar play/pausa -->
-                                <div
-                                    id="ytOverlay"
-                                    data-playing="0"
-                                    onclick="toggleYTPlayPause(this)"
-                                    ondblclick="event.preventDefault(); event.stopPropagation();"
-                                    style="position:absolute; inset:0; z-index: 5; cursor: pointer;"
-                                ></div>
-                                <!-- Máscara inferior para ocultar visualmente la barra de controles de YouTube -->
-                                <div
-                                    aria-hidden="true"
-                                    style="position:absolute; left:0; right:0; bottom:0; height:88px; z-index:6; pointer-events:none; background: linear-gradient(transparent, rgba(0,0,0,0.9));"
-                                ></div>
                              </div>
-                            </div>
                         </div>
                         <div class="modal-footer" style="padding: 10px 14px; border-top: 1px solid #eee; display:flex; justify-content:flex-end; gap:8px;">
                             <button onclick="cerrarModalVideo()" class="btn btn-secondary">Cerrar</button>
@@ -271,22 +256,6 @@ function cerrarModalVideo() {
     const modal = document.getElementById('modalVideo');
     if (modal) {
         modal.remove();
-    }
-}
-
-// Alterna reproducción del iframe de YouTube usando postMessage
-function toggleYTPlayPause(overlayEl) {
-    try {
-        const modal = document.getElementById('modalVideo');
-        if (!modal) return;
-        const iframe = modal.querySelector('iframe#ytplayer');
-        if (!iframe || !iframe.contentWindow) return;
-        const isPlaying = overlayEl.getAttribute('data-playing') === '1';
-        const payload = JSON.stringify({ event: 'command', func: isPlaying ? 'pauseVideo' : 'playVideo', args: [] });
-        iframe.contentWindow.postMessage(payload, '*');
-        overlayEl.setAttribute('data-playing', isPlaying ? '0' : '1');
-    } catch (e) {
-        console.warn('No se pudo controlar el reproductor de YouTube:', e);
     }
 }
 
