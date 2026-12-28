@@ -690,6 +690,8 @@ async function renderEvaluacionesBase({
     
     console.log(`Evaluaciones - Total: ${todasLasEvaluaciones.length}, Filtradas: ${evaluacionesFiltradas.length}`);
     
+    const borradoresCount = evaluacionesFiltradas.filter(ev => (ev.estadoPublicacion || 'borrador') !== 'publicado').length;
+
     let html = `
         <div style="margin-bottom: 20px;">
             <h2 style="color: #0077cc; margin-bottom: 10px; text-align: center;">
@@ -700,6 +702,11 @@ async function renderEvaluacionesBase({
                 <button onclick="abrirModalNuevaEvaluacion()" style="background: #28a745; color: white; border: none; padding: 10px 20px; border-radius: 5px; cursor: pointer; font-size: 16px;">
                     <i class="fas fa-plus"></i> Nueva Evaluación
                 </button>
+                ${tienePermiso('publicar') && borradoresCount > 0 ? `
+                <button onclick="publicarTodasEvaluaciones('${tipoFiltro}')" style="background: #0077cc; color: white; border: none; padding: 10px 20px; border-radius: 5px; cursor: pointer; font-size: 16px; margin-left: 10px;">
+                    <i class="fas fa-share"></i> Publicar todas (${borradoresCount})
+                </button>
+                ` : ''}
             </div>
             ` : ''}
             <p style="text-align: center; color: #666; margin-bottom: 20px;">
@@ -4206,15 +4213,23 @@ async function publicarEvaluacion(entidadId, tipo) {
             let nuevoEstado = esPublicado ? 'borrador' : 'publicado';
             let videoUrl = null;
 
-            if (!esPublicado) {
+            // Enlace ya existente: guardado en la evaluación o en el catálogo fijo del mes.
+            const urlExistente = (evalLocal && evalLocal.videoUrl)
+                ? evalLocal.videoUrl
+                : ((window.videoLinks?.[window.mesSeleccionado] || {})[entidadId] || null);
+
+            if (esPublicado) {
+                // Al despublicar, conservar el video actual si existe
+                videoUrl = urlExistente;
+            } else if (urlExistente) {
+                // Al publicar, conservar el enlace existente sin pedirlo de nuevo
+                videoUrl = urlExistente;
+            } else {
                 try {
                     videoUrl = prompt('Ingrese el enlace de video (YouTube) para esta evaluación (opcional):', '') || '';
                     videoUrl = videoUrl && typeof videoUrl === 'string' ? videoUrl.trim() : '';
                 } catch (e) { videoUrl = ''; }
                 videoUrl = videoUrl ? videoUrl : null;
-            } else {
-                // Al despublicar, conservar el video actual si existe
-                videoUrl = (evalLocal && evalLocal.videoUrl) ? evalLocal.videoUrl : null;
             }
 
             // Buscar y actualizar la evaluación en Firebase usando query
@@ -4253,6 +4268,77 @@ async function publicarEvaluacion(entidadId, tipo) {
     } catch (error) {
         console.error('Error publicando evaluación:', error);
         alert('Error al publicar la evaluación. Por favor, inténtalo de nuevo.');
+    }
+}
+
+// Función para publicar todas las evaluaciones en borrador del mes (solo admin)
+async function publicarTodasEvaluaciones(tipo) {
+    if (!tienePermiso('admin')) {
+        alert('Solo los administradores pueden publicar evaluaciones');
+        return;
+    }
+
+    if (!window.firebaseAdminAuthenticated) {
+        alert('Para publicar evaluaciones debes iniciar sesión en Firebase con la cuenta administradora.');
+        return;
+    }
+
+    if (!window.firebaseDB) {
+        alert('Firebase no está disponible.');
+        return;
+    }
+
+    const mes = window.mesSeleccionado;
+    const pendientes = obtenerEvaluacionesDelMes(mes)
+        .filter(ev => ev.tipo === tipo && (ev.estadoPublicacion || 'borrador') !== 'publicado');
+
+    if (pendientes.length === 0) {
+        alert('No hay evaluaciones en borrador para publicar.');
+        return;
+    }
+
+    const etiquetaTipo = tipo === 'sucursal' ? 'sucursales' : (tipo === 'franquicia' ? 'franquicias' : tipo);
+    const confirmacion = confirm(`¿Publicar ${pendientes.length} evaluación(es) de ${etiquetaTipo} para ${formatearMesLegible(mes)}?\n\nUna vez publicadas, serán visibles para GOP, DG y franquicias.`);
+    if (!confirmacion) return;
+
+    const linksMes = window.videoLinks?.[mes] || {};
+    let publicadas = 0;
+    let fallidas = 0;
+
+    for (const item of pendientes) {
+        try {
+            // Conservar el enlace de video existente (evaluación o catálogo fijo del mes)
+            const videoUrl = (item.evaluacion && item.evaluacion.videoUrl)
+                ? item.evaluacion.videoUrl
+                : (linksMes[item.entidadId] || null);
+
+            const success = await window.firebaseDB.actualizarEstadoPublicacion(item.entidadId, tipo, mes, 'publicado', videoUrl);
+            if (!success) {
+                fallidas++;
+                continue;
+            }
+
+            publicadas++;
+            if (item.evaluacion) {
+                item.evaluacion.estadoPublicacion = 'publicado';
+                item.evaluacion.fechaPublicacion = new Date();
+                if (videoUrl) item.evaluacion.videoUrl = videoUrl;
+            }
+        } catch (e) {
+            console.error(`Error publicando evaluación de ${item.entidadId}:`, e);
+            fallidas++;
+        }
+    }
+
+    alert(fallidas === 0
+        ? `Se publicaron ${publicadas} evaluación(es) exitosamente.`
+        : `Publicadas: ${publicadas}. Fallidas: ${fallidas}.`);
+
+    // Actualizar vista actual
+    if (window.vistaActual === 'evaluaciones') {
+        renderEvaluaciones();
+    } else if (window.vistaActual === 'franquicias') {
+        renderEvaluacionesFranquicias();
     }
 }
 
