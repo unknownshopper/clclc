@@ -235,7 +235,6 @@ function asegurarHistoricoCargado() {
     });
 
     window.__cargandoHistoricoPromise = cargarScript(`data/historico.js?v=${bust}`)
-        .catch(() => cargarScript(`public/data/historico.js?v=${bust}`))
         .catch((e) => {
             window.__cargandoHistoricoPromise = null;
             throw e;
@@ -703,7 +702,7 @@ async function renderEvaluacionesBase({
                     <i class="fas fa-plus"></i> Nueva Evaluación
                 </button>
                 ${tienePermiso('publicar') && borradoresCount > 0 ? `
-                <button onclick="publicarTodasEvaluaciones('${tipoFiltro}')" style="background: #0077cc; color: white; border: none; padding: 10px 20px; border-radius: 5px; cursor: pointer; font-size: 16px; margin-left: 10px;">
+                <button onclick="publicarTodasEvaluaciones('${tipoFiltro}', this)" style="background: #0077cc; color: white; border: none; padding: 10px 20px; border-radius: 5px; cursor: pointer; font-size: 16px; margin-left: 10px;">
                     <i class="fas fa-share"></i> Publicar todas (${borradoresCount})
                 </button>
                 ` : ''}
@@ -4272,7 +4271,7 @@ async function publicarEvaluacion(entidadId, tipo) {
 }
 
 // Función para publicar todas las evaluaciones en borrador del mes (solo admin)
-async function publicarTodasEvaluaciones(tipo) {
+async function publicarTodasEvaluaciones(tipo, boton) {
     if (!tienePermiso('admin')) {
         alert('Solo los administradores pueden publicar evaluaciones');
         return;
@@ -4305,6 +4304,18 @@ async function publicarTodasEvaluaciones(tipo) {
     let publicadas = 0;
     let fallidas = 0;
 
+    // Feedback de progreso en el botón mientras se publican
+    const botonHTML = boton ? boton.innerHTML : null;
+    const setProgreso = (hechas, total) => {
+        if (boton) boton.innerHTML = `<i class="fas fa-spinner fa-spin"></i> Publicando ${hechas}/${total}...`;
+    };
+    if (boton) {
+        boton.disabled = true;
+        boton.style.opacity = '0.75';
+        boton.style.cursor = 'wait';
+    }
+    setProgreso(0, pendientes.length);
+
     for (const item of pendientes) {
         try {
             // Conservar el enlace de video existente (evaluación o catálogo fijo del mes)
@@ -4328,6 +4339,14 @@ async function publicarTodasEvaluaciones(tipo) {
             console.error(`Error publicando evaluación de ${item.entidadId}:`, e);
             fallidas++;
         }
+        setProgreso(publicadas + fallidas, pendientes.length);
+    }
+
+    if (boton && botonHTML !== null) {
+        boton.innerHTML = botonHTML;
+        boton.disabled = false;
+        boton.style.opacity = '';
+        boton.style.cursor = 'pointer';
     }
 
     alert(fallidas === 0
