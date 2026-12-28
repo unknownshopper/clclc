@@ -841,6 +841,7 @@ function integrarDatosFirebase(evaluacionesFirebase) {
             timestamp: evaluacion.timestamp || Date.now(),
             videoUrl: evaluacion.videoUrl || null,
             bonoActitud: evaluacion.bonoActitud || null,
+            observaciones: (evaluacion.observaciones && typeof evaluacion.observaciones === 'object') ? evaluacion.observaciones : null,
             modelos: Array.isArray(evaluacion.modelos) ? evaluacion.modelos : null,
             firebaseId: evaluacion.id || evaluacion.firebaseId || null
         };
