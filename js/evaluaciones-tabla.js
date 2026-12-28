@@ -77,7 +77,10 @@ async function renderEvaluacionesBase({
                     : Math.max(0, Math.min(1, valor / pesoOriginal));
 
                 if (ratio < 1) {
-                    malos.push(param.nombre || id);
+                    const obs = (evaluacionLocal.observaciones && typeof evaluacionLocal.observaciones === 'object')
+                        ? String(evaluacionLocal.observaciones[id] || '').trim()
+                        : '';
+                    malos.push({ nombre: param.nombre || id, observacion: obs });
                 }
             });
 
@@ -291,8 +294,15 @@ async function renderEvaluacionesBase({
             const puntosMalos = (!tienePermiso('admin') && debeMostrarKPI2(window.mesSeleccionado))
                 ? listarPuntosAMejorarKPI2(evaluacion.entidadId, evaluacion.tipo, evalParaKPI2)
                 : [];
+            const escTexto = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
             const puntosMalosTexto = (puntosMalos && puntosMalos.length)
-                ? (puntosMalos.map(p => String(p)).join('<br>'))
+                ? (puntosMalos.map(p => {
+                    const nombre = escTexto(p.nombre || '');
+                    const obs = escTexto(p.observacion || '');
+                    return obs
+                        ? `${nombre}<br><span style="color:#888; font-style: italic;">— ${obs}</span>`
+                        : nombre;
+                }).join('<br>'))
                 : '—';
 
             const kpiNum = parseFloat(kpiPorcentaje);
