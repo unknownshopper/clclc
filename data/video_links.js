@@ -38,7 +38,7 @@ export const videoLinks = {
       "walmart-universidad": "https://youtu.be/H9TvsefQHI4"
     },
 
-    "2025-09": { // Agosto 2025
+    "2025-09": { // Septiembre 2025
       "americas": "https://youtu.be/HMzSyIIzf00",
       "angeles": "https://youtu.be/X-dwrzPjq1s",
       "centro": "https://youtu.be/SxXRuchrrvM",
@@ -57,7 +57,7 @@ export const videoLinks = {
     },
 
 
-    "2025-10": { // Agosto 2025
+    "2025-10": { // Octubre 2025
       "altabrisa": "https://youtu.be/qrQgRRdtX_0",
       "americas": "https://youtu.be/dS_XOAWjbI8",
       "angeles": "https://youtu.be/D2BAaXFIPMM",
@@ -75,7 +75,7 @@ export const videoLinks = {
       "walmart-deportiva": "https://youtu.be/EO7RQL1Ej44",
       "walmart-universidad": "https://youtu.be/JSp3CA42X1A"
     },
-    "2025-11": { // Agosto 2025
+    "2025-11": { // Noviembre 2025
     "americas": "https://youtu.be/gZbRrr7ir6Q",
     "angeles": "https://youtu.be/vPoLuRP4Cec",
     "altabrisa": "https://youtu.be/3m9e7EDPnhE",

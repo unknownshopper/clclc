@@ -32,7 +32,9 @@ Los enlaces fijos por mes viven en `data/video_links.js`.
 ## Estructura
 
 - `index.html` — página principal + inicialización de Firebase
-- `script.js` — lógica principal (tabla de evaluaciones, publicación, videos)
+- `script.js` — núcleo: cambio de vistas e inicialización
+- `js/` — módulos por tema: `evaluaciones-tabla.js`, `evaluacion-modal.js`,
+  `evaluacion-detalle.js`, `graficas.js`, `video.js`, `publicacion.js`, `historico.js`
 - `auth.js` — autenticación, roles y permisos
 - `data/` — catálogos (sucursales, franquicias, parámetros, usuarios, videos)
 - `utils.js`, `dashboard.js`, `ponderancias.js`, `matriz.js`, `competencia.js` — módulos

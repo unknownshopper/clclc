@@ -70,3 +70,4 @@ node_modules/
 
 # Contrato
 contrato.html
+.DS_Store
